@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.7.3] - November 25, 2026
+## [2.7.3] - December 1, 2026
 - 🔄 Update GitLive Firebase to 2.8.0.
 - 📦 **`[BUILD]`**: 🍎 GitLive 2.8.0 is built against firebase-ios-sdk 12.19, which requires iOS 15. Apps using `alarmee-push` must move their own Firebase iOS SDK to 12.19.0 or later in the same change, and target iOS 15.0 or later: keeping 11.x next to GitLive 2.8.0 crashes at launch.
 - 📦 **`[BUILD]`**: 🍎 `alarmee-push` now declares iOS 15.0 as its minimum deployment target (was 12.0), matching what firebase-ios-sdk 12 requires.
