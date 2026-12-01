@@ -204,16 +204,25 @@ private fun createNotificationChannels(config: AlarmeePlatformConfiguration) {
         if (config.createDefaultNotificationChannel && config.notificationChannels.none { it.id == DEFAULT_NOTIFICATION_CHANNEL_ID }) {
             DefaultNotificationChannel.createIfMissing(context = applicationContext)
         }
+
+        // Pushes may now create the default channel without preempting one the app defines; written off the main thread
+        scope.launch { DefaultNotificationChannel.rememberInitialization(context = applicationContext) }
     }
 }
 
 /**
  * Makes sure the notification channel ID exists (only for devices running on Android 0 and above).
+ * Alarmee's default channel is created on first use.
  */
 private fun validateNotificationChannelId(alarmee: Alarmee) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         // Make sure channelId is not null
         requireNotNull(alarmee.androidNotificationConfiguration.channelId) { "androidNotificationConfiguration.channelId must not be null to schedule an Alarmee." }
+
+        // Initialization may have skipped the default channel
+        if (alarmee.androidNotificationConfiguration.channelId == DEFAULT_NOTIFICATION_CHANNEL_ID) {
+            DefaultNotificationChannel.createIfMissing(context = applicationContext)
+        }
 
         // Make sure channel exists
         applicationContext.getNotificationManager()?.let { notificationManager ->

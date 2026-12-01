@@ -16,10 +16,8 @@ data class AlarmeeAndroidPlatformConfiguration(
 
     /**
      * Whether initialization creates Alarmee's default notification channel, [DEFAULT_NOTIFICATION_CHANNEL_ID].
+     * When `false`, it is created on first use instead, by an alarmee or by a push that `alarmee-push` displays after initialization, and an existing one is kept.
      * Has no effect when [notificationChannels] contains a channel with that ID.
-     *
-     * With `alarmee-push`, the channel is still created when the first push whose data contains both `title` and `body` is displayed.
-     * Setting this to `false` does not delete a previously created channel.
      */
     val createDefaultNotificationChannel: Boolean = true,
 ) : AlarmeePlatformConfiguration

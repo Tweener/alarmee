@@ -71,9 +71,11 @@ internal class AlarmeeFirebaseMessagingService : FirebaseMessagingService() {
                 applicationContext.getNotificationManager()?.let { notificationManager ->
                     if (notificationManager.areNotificationsEnabled()) {
                         // Initialization may have skipped the default channel, and Android silently drops notifications posted to a missing channel.
-                        DefaultNotificationChannel.createIfMissing(context = applicationContext)
-
-                        notificationManager.notify(UUID.randomUUID().toString().hashCode(), notification)
+                        if (DefaultNotificationChannel.createIfMissingForPush(context = applicationContext)) {
+                            notificationManager.notify(UUID.randomUUID().toString().hashCode(), notification)
+                        } else {
+                            println("The default notification channel does not exist, and Alarmee has not been initialized since the app was installed or updated! Can't show the notification.")
+                        }
                     } else {
                         println("Notifications permission is not granted! Can't show the notification.")
                     }

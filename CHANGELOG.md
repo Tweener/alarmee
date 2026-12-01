@@ -1,7 +1,7 @@
 # Changelog
 
 ## [Unreleased]
-- ✨ **`[FEATURE]`**: 🤖 On Android, added `createDefaultNotificationChannel` to `AlarmeeAndroidPlatformConfiguration` (defaults to `true`). Set it to `false` so that initialization no longer creates Alarmee's "Default Notification Channel", which otherwise shows up in the app's notification settings next to its own channels. With `alarmee-push`, a push whose data holds both `title` and `body` is still displayed by Alarmee on that channel, so the channel is created when the first such push arrives instead of the push being dropped. Pushes with a `notification` payload that the Firebase SDK displays itself are not affected. A default channel created by an earlier version is not deleted.
+- ✨ **`[FEATURE]`**: 🤖 On Android, added `createDefaultNotificationChannel` to `AlarmeeAndroidPlatformConfiguration` (defaults to `true`). Set it to `false` so that initialization no longer creates Alarmee's "Default Notification Channel", which otherwise shows up in the app's notification settings next to its own channels. The channel is then created on first use: by the first alarmee that uses `DEFAULT_NOTIFICATION_CHANNEL_ID`, or, with `alarmee-push`, when Alarmee first displays a push whose data holds both `title` and `body` after being initialized. Pushes with a `notification` payload that the Firebase SDK displays itself are not affected. A default channel created by an earlier version is not deleted.
 
 ## [2.7.3] - December 1, 2026
 - 🔄 Update GitLive Firebase to 2.8.0.
