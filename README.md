@@ -132,6 +132,7 @@ actual fun createAlarmeePlatformConfiguration(): AlarmeePlatformConfiguration =
         notificationIconResId = R.drawable.ic_notification,
         notificationIconColor = androidx.compose.ui.graphics.Color.Red, // Defaults to Color.Transparent is not specified
         useExactScheduling = true, // Enable exact alarm scheduling for more precise timing (Android 12+, requires SCHEDULE_EXACT_ALARM permission)
+        createDefaultNotificationChannel = false, // Defaults to true. Set to false to not create Alarmee's default notification channel (see the note below)
         notificationChannels = listOf(
             AlarmeeNotificationChannel(
                 id = "dailyNewsChannelId",
@@ -148,6 +149,11 @@ actual fun createAlarmeePlatformConfiguration(): AlarmeePlatformConfiguration =
         )
     )
 ```
+
+> [!NOTE]
+> On Android 8.0+, Alarmee also creates its own default notification channel ("Default Notification Channel", ID `DEFAULT_NOTIFICATION_CHANNEL_ID`). `alarmee-push` posts the pushes it displays itself, messages whose `data` holds both `title` and `body`, on it. If your own channels cover every notification, set `createDefaultNotificationChannel = false` to keep it out of your app's notification settings.
+> - With `alarmee-push`, the default channel is still created when the first such push arrives, so that the push isn't dropped. To choose the name, importance or sound of these pushes yourself, list your own `AlarmeeNotificationChannel(id = DEFAULT_NOTIFICATION_CHANNEL_ID, ...)` in `notificationChannels`. Messages with a `notification` payload that the Firebase SDK displays itself use the channel the message names, or Firebase's default channel, instead.
+> - A default channel created by an earlier version of your app is not deleted. If Alarmee never displays pushes for your app, you can remove it with `NotificationManagerCompat.from(context).deleteNotificationChannel(DEFAULT_NOTIFICATION_CHANNEL_ID)`.
 
 ### 3. Provide the actual implementation in `iosMain`
 
