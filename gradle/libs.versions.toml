@@ -1,17 +1,17 @@
 [versions]
 kotlin = "2.4.21"
-gradle = "9.4.1"
+gradle = "9.5.3"
 composeMultiplatform = "1.12.2"
 material3 = "1.9.0"
-dependencyVersionsPlugin = "0.66.0"
+dependencyVersionsPlugin = "0.67.0"
 mavenPublish = "0.37.0"
-dokka = "2.2.0"
+dokka = "2.3.0"
 coroutines = "1.11.0"
-kmpKit = "1.0.14"
+kmpKit = "1.0.15"
 androidActivity = "1.13.0"
 firebaseGitLiveApp = "2.8.0" # Firebase for KMP https://firebaseopensource.com/projects/gitliveapp/firebase-kotlin-sdk/
-googleServicesPlugin = "4.5.0"
-firebaseBom = "35.1.0" # Firebase Android BoM used by GitLive firebaseGitLiveApp above
+googleServicesPlugin = "4.6.0"
+firebaseBom = "35.2.0" # Firebase Android BoM used by GitLive firebaseGitLiveApp above
 androidStartup = "1.2.0"
 
 [libraries]
