@@ -1,6 +1,6 @@
 Pod::Spec.new do |spec|
     spec.name                     = 'alarmee'
-    spec.version                  = '2.7.3'
+    spec.version                  = '2.8.0'
     spec.homepage                 = ''
     spec.source                   = { :http=> ''}
     spec.authors                  = ''

@@ -73,7 +73,7 @@ Open `libs.versions.toml`:
 
 ```Groovy
 [versions]
-alarmee = "2.7.3" // Check latest version
+alarmee = "2.8.0" // Check latest version
 
 [libraries]
 alarmee = { group = "io.github.tweener", name = "alarmee", version.ref = "alarmee" } // For local notifications only
@@ -97,7 +97,7 @@ dependencies {
 In your module `build.gradle.kts` add:
 ```Groovy
 dependencies {
-    val alarmee_version = "2.7.3" // Check latest version
+    val alarmee_version = "2.8.0" // Check latest version
 
     // Only one of these is needed, depending on your use case
     implementation("io.github.tweener:alarmee:$alarmee_version") // For local notifications only

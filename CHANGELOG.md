@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.8.0] - December 2, 2026
 - 🚨 **`[BREAKING]`**: 🤖 On Android, `AlarmeeAndroidPlatformConfiguration` now requires `defaultNotificationChannel`, the channel pushes displayed by `alarmee-push` are posted on. Pass one of your own channels so that Alarmee no longer adds its "Default Notification Channel" to your app's notification settings, or `AlarmeeNotificationChannel.Default` to keep it exactly as before. Alarmee now creates only that channel and the ones of `notificationChannels`, which becomes optional. Devices that already have Alarmee's channel keep it. See [Migrating to 2.8.0](README.md#2-provide-the-actual-implementation-in-androidmain), with a prompt for your AI coding assistant.
 - 🐛 **`[FIX]`**: 🤖 Scheduling an alarmee on `DEFAULT_NOTIFICATION_CHANNEL_ID` when that channel does not exist now explains how to create it.
 - 🔄 Update KMPKit to 1.0.15.
