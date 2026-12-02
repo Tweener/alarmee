@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+- 🚨 **`[BREAKING]`**: 🤖 On Android, `AlarmeeAndroidPlatformConfiguration` now requires `defaultNotificationChannel`, the channel pushes displayed by `alarmee-push` are posted on. Pass one of your own channels so that Alarmee no longer adds its "Default Notification Channel" to your app's notification settings, or `AlarmeeNotificationChannel.Default` to keep it exactly as before. Alarmee now creates only that channel and the ones of `notificationChannels`, which becomes optional. Devices that already have Alarmee's channel keep it. See [Migrating to 2.8.0](README.md#2-provide-the-actual-implementation-in-androidmain), with a prompt for your AI coding assistant.
+- 🐛 **`[FIX]`**: 🤖 Scheduling an alarmee on `DEFAULT_NOTIFICATION_CHANNEL_ID` when that channel does not exist now explains how to create it.
+
 ## [2.7.3] - December 1, 2026
 - 🔄 Update GitLive Firebase to 2.8.0.
 - 📦 **`[BUILD]`**: 🍎 GitLive 2.8.0 is built against firebase-ios-sdk 12.19, which requires iOS 15. Apps using `alarmee-push` must move their own Firebase iOS SDK to 12.19.0 or later in the same change, and target iOS 15.0 or later: keeping 11.x next to GitLive 2.8.0 crashes at launch.

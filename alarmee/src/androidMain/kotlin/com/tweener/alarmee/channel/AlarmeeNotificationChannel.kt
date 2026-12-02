@@ -1,6 +1,7 @@
 package com.tweener.alarmee.channel
 
 import android.app.NotificationManager
+import com.tweener.alarmee.DEFAULT_NOTIFICATION_CHANNEL_ID
 
 /**
  * Represents a notification channel that can be registered on the device.
@@ -18,4 +19,14 @@ data class AlarmeeNotificationChannel(
     val name: String,
     val importance: Int = NotificationManager.IMPORTANCE_DEFAULT,
     val soundFilename: String? = null,
-)
+) {
+
+    companion object {
+        /** Alarmee's built-in channel. Pass it as `AlarmeeAndroidPlatformConfiguration.defaultNotificationChannel` to keep the channel versions before 2.8.0 created. */
+        val Default = AlarmeeNotificationChannel(
+            id = DEFAULT_NOTIFICATION_CHANNEL_ID,
+            name = "Default Notification Channel",
+            importance = NotificationManager.IMPORTANCE_HIGH,
+        )
+    }
+}

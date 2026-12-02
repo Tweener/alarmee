@@ -127,27 +127,77 @@ expect fun createAlarmeePlatformConfiguration(): AlarmeePlatformConfiguration
 In the `androidMain` source set, implement the actual function and return an `AlarmeeAndroidPlatformConfiguration`:
 
 ```kotlin
-actual fun createAlarmeePlatformConfiguration(): AlarmeePlatformConfiguration =
-    AlarmeeAndroidPlatformConfiguration(
+actual fun createAlarmeePlatformConfiguration(): AlarmeePlatformConfiguration {
+    val dailyNewsChannel = AlarmeeNotificationChannel(
+        id = "dailyNewsChannelId",
+        name = "Daily news notifications",
+        importance = NotificationManager.IMPORTANCE_HIGH,
+        soundFilename = "notifications_sound",
+    )
+
+    return AlarmeeAndroidPlatformConfiguration(
         notificationIconResId = R.drawable.ic_notification,
         notificationIconColor = androidx.compose.ui.graphics.Color.Red, // Defaults to Color.Transparent is not specified
         useExactScheduling = true, // Enable exact alarm scheduling for more precise timing (Android 12+, requires SCHEDULE_EXACT_ALARM permission)
         notificationChannels = listOf(
-            AlarmeeNotificationChannel(
-                id = "dailyNewsChannelId",
-                name = "Daily news notifications",
-                importance = NotificationManager.IMPORTANCE_HIGH,
-                soundFilename = "notifications_sound",
-            ),
+            dailyNewsChannel,
             AlarmeeNotificationChannel(
                 id = "breakingNewsChannelId",
                 name = "Breaking news notifications",
                 importance = NotificationManager.IMPORTANCE_LOW,
             ),
             // List all the notification channels you need here
-        )
+        ),
+        defaultNotificationChannel = dailyNewsChannel, // Required: one of your channels, or AlarmeeNotificationChannel.Default (see below)
     )
+}
 ```
+
+> [!IMPORTANT]
+> On Android 8.0+, Alarmee creates `defaultNotificationChannel` and the channels of `notificationChannels`, and no other channel.
+> - **`defaultNotificationChannel`** is required, even if you don't use `alarmee-push`. Pushes that `alarmee-push` displays itself, messages whose `data` holds both `title` and `body`, are posted on it. Pass one of your own channels so that Alarmee adds no channel of its own to your app's notification settings, or `AlarmeeNotificationChannel.Default` for Alarmee's built-in "Default Notification Channel" (ID `DEFAULT_NOTIFICATION_CHANNEL_ID`).
+> - If `notificationChannels` also lists it, it is created once. A channel of that list with the same ID is ignored in favor of `defaultNotificationChannel`.
+> - Messages with a `notification` payload are displayed by the Firebase SDK, on the channel the message names or Firebase's default one.
+> - A channel created by an earlier version of your app is never deleted. To remove one you no longer use, call `NotificationManagerCompat.from(context).deleteNotificationChannel(channelId)`.
+
+<details>
+	<summary>⬆️ Migrating to 2.8.0</summary>
+
+Before 2.8.0, Alarmee always created its "Default Notification Channel", unless your list held a channel with the ID `DEFAULT_NOTIFICATION_CHANNEL_ID`, and `alarmee-push` posted its pushes on it. Since 2.8.0, you choose that channel with the required `defaultNotificationChannel`, so your configuration no longer compiles until you set it:
+- **To keep the previous behavior exactly**, set `defaultNotificationChannel = AlarmeeNotificationChannel.Default`.
+- **If your list holds your own channel with the ID `DEFAULT_NOTIFICATION_CHANNEL_ID`**, pass that channel as `defaultNotificationChannel`, so that it keeps its name and settings.
+- **To stop showing Alarmee's channel**, pass one of your own channels. Pushes are then posted on it, with its importance and sound. An alarmee scheduled on `DEFAULT_NOTIFICATION_CHANNEL_ID` must move to one of your channels: on new installs, scheduling it fails, as the channel no longer exists. Devices that already have Alarmee's channel keep it until you delete it (see above).
+
+Never change the ID of a channel you already ship: a new ID creates a new channel, and your users lose the settings they chose for the old one.
+
+**Coming from 2.7.2 or earlier with `alarmee-push`?** 2.7.3 moved to GitLive Firebase 2.8.0, built against firebase-ios-sdk 12.19. In the same change, move your Xcode project's `firebase-ios-sdk` package to 12.19.0 or later (an "Up to Next Major" rule from 11.x never reaches 12, so raise its minimum version), and target iOS 15.0 or later. Keeping firebase-ios-sdk 11.x next to Alarmee 2.7.3 or later crashes at launch.
+
+You can also paste this prompt into your AI coding assistant:
+```text
+Upgrade Alarmee to 2.8.0 in this project. On Android, AlarmeeAndroidPlatformConfiguration
+now requires `defaultNotificationChannel`: the channel alarmee-push posts its pushes on.
+Alarmee creates that channel and `notificationChannels`, and no longer adds its own
+"Default Notification Channel" (AlarmeeNotificationChannel.Default) unless it is passed there.
+
+1. Find every `AlarmeeAndroidPlatformConfiguration(...)`.
+2. If its `notificationChannels` holds a channel with id `DEFAULT_NOTIFICATION_CHANNEL_ID`,
+   pass that channel as `defaultNotificationChannel`.
+3. Otherwise, set `defaultNotificationChannel = AlarmeeNotificationChannel.Default`
+   (import com.tweener.alarmee.channel.AlarmeeNotificationChannel). This keeps the previous
+   behavior exactly.
+4. Tell me that, to stop showing Alarmee's channel in the notification settings, I can pass
+   one of my own channels instead, and what that changes in this project: which channel
+   pushes would land on, and every alarmee using `DEFAULT_NOTIFICATION_CHANNEL_ID` (file and
+   line) that would then fail to schedule on new installs. Do not make that change yourself.
+5. Never change an existing channel ID: a new ID creates a new channel and users lose the
+   settings they chose for the old one.
+6. If the project uses alarmee-push and comes from 2.7.2 or earlier: raise the Xcode
+   project's firebase-ios-sdk package to 12.19.0 or later (its minimum version, since an
+   "Up to Next Major" rule from 11.x never reaches 12) and check every iOS deployment
+   target is 15.0 or later. firebase-ios-sdk 11.x with Alarmee 2.7.3+ crashes at launch.
+7. Build the Android app to confirm it compiles, and report every change and why.
+```
+</details>
 
 ### 3. Provide the actual implementation in `iosMain`
 
@@ -558,7 +608,7 @@ androidNotificationConfiguration = AndroidNotificationConfiguration(
 ### Push Notification Service
 
 > [!WARNING]
-> On iOS, make sure to add Firebase as a dependency (`https://github.com/firebase/firebase-ios-sdk`) to your Xcode project.
+> On iOS, make sure to add Firebase as a dependency (`https://github.com/firebase/firebase-ios-sdk`, version 12.19.0 or later) to your Xcode project, and target iOS 15.0 or later.
 >
 > Then, in your target, add `Background Modes` (check `Remote notifications`) and `Push notifications` capabilities.
 

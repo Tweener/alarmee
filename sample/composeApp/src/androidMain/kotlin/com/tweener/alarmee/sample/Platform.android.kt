@@ -23,6 +23,7 @@ private val alarmeePlatformConfiguration =
             AlarmeeNotificationChannel(id = "immediateChannelId", name = "Immediate notifications", importance = NotificationManager.IMPORTANCE_HIGH),
             AlarmeeNotificationChannel(id = "soundChannelId", name = "Sound notifications", importance = NotificationManager.IMPORTANCE_HIGH, soundFilename = "hello"),
         ),
+        defaultNotificationChannel = AlarmeeNotificationChannel.Default, // Pushes displayed by alarmee-push are posted on it
         useExactScheduling = true, // Enable exact scheduling for more precise alarms
     )
 

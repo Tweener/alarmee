@@ -3,8 +3,8 @@ package com.tweener.alarmee.service
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import com.tweener.alarmee.DEFAULT_NOTIFICATION_CHANNEL_ID
 import com.tweener.alarmee.PushNotificationServiceRegistry
+import com.tweener.alarmee._internal.DefaultNotificationChannel
 import com.tweener.alarmee._internal.NotificationAppearance
 import com.tweener.alarmee.notification.NotificationFactory
 import com.tweener.alarmee.notification.NotificationFactory.Companion.DEEP_LINK_URI_PARAM
@@ -53,7 +53,8 @@ internal class AlarmeeFirebaseMessagingService : FirebaseMessagingService() {
             scope.launch {
                 val notification = NotificationFactory.create(
                     context = applicationContext,
-                    channelId = DEFAULT_NOTIFICATION_CHANNEL_ID,
+                    // The default channel the app configured, remembered for the same reason as the icon below.
+                    channelId = DefaultNotificationChannel.id(context = applicationContext),
                     title = title,
                     body = body,
                     priority = NotificationCompat.PRIORITY_DEFAULT,

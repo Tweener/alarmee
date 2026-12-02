@@ -1,14 +1,16 @@
 package com.tweener.alarmee
 
 import android.app.AlarmManager
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
+import com.tweener.alarmee._internal.DefaultNotificationChannel
 import com.tweener.alarmee._internal.NotificationAppearance
 import com.tweener.alarmee._internal.applicationContext
+import com.tweener.alarmee.channel.AlarmeeNotificationChannel
 import com.tweener.alarmee.channel.NotificationChannelRegister
 import com.tweener.alarmee.configuration.AlarmeeAndroidPlatformConfiguration
 import com.tweener.alarmee.configuration.AlarmeePlatformConfiguration
@@ -42,8 +44,10 @@ actual fun createLocalNotificationService(config: AlarmeePlatformConfiguration):
     requirePlatformConfiguration(providedPlatformConfiguration = config, targetPlatformConfiguration = AlarmeeAndroidPlatformConfiguration::class)
     createNotificationChannels(config = config)
 
-    // Remembered here, where every initialization passes, so a push built in a process that never ran initialize() still wears the app's icon.
+    // Remembered here, where every initialization passes, so a push built in a process that never ran initialize() still wears the app's icon
+    // and lands on the app's default channel.
     NotificationAppearance.remember(context = applicationContext, iconResId = config.notificationIconResId, iconColor = config.notificationIconColor.toArgb())
+    DefaultNotificationChannel.remember(context = applicationContext, channelId = config.defaultNotificationChannel.id)
 
     return DefaultLocalNotificationService(config = config)
 }
@@ -149,9 +153,6 @@ actual fun immediateAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration
     alarmee.androidNotificationConfiguration.channelId?.let { channelId ->
         val priority = mapPriority(priority = alarmee.androidNotificationConfiguration.priority)
 
-        // If the alarmee doesn't have a specific icon or color, use the default configuration
-        val notificationResId = alarmee.androidNotificationConfiguration.iconResId ?: config.notificationIconResId
-        val notificationIconColor = alarmee.androidNotificationConfiguration.iconColor ?: config.notificationIconColor
 
         scope.launch {
             val notification = NotificationFactory.create(
@@ -160,9 +161,9 @@ actual fun immediateAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration
                 title = alarmee.notificationTitle,
                 body = alarmee.notificationBody,
                 priority = priority,
-                iconResId = notificationResId,
-                iconColor = notificationIconColor.toArgb(),
-                soundFilename = config.notificationChannels.firstOrNull { it.id == channelId }?.soundFilename,
+                iconResId = config.iconResIdFor(alarmee),
+                iconColor = config.iconColorFor(alarmee).toArgb(),
+                soundFilename = config.soundFilenameOf(channelId),
                 deepLinkUri = alarmee.deepLinkUri,
                 imageUrl = alarmee.imageUrl,
                 groupKey = alarmee.groupKey,
@@ -186,7 +187,7 @@ actual fun immediateAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration
 }
 
 /**
- * Creates notification channels based on the provided configuration. If no channels are provided, a default channel is created.
+ * Creates the default notification channel and the app's other channels, and no other.
  */
 private fun createNotificationChannels(config: AlarmeePlatformConfiguration) {
     requirePlatformConfiguration(providedPlatformConfiguration = config, targetPlatformConfiguration = AlarmeeAndroidPlatformConfiguration::class)
@@ -195,21 +196,27 @@ private fun createNotificationChannels(config: AlarmeePlatformConfiguration) {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
         val notificationChannelRegister = NotificationChannelRegister(context = applicationContext)
 
-        config.notificationChannels.forEach { channel ->
+        config.channelsToCreate().forEach { channel ->
             notificationChannelRegister.register(id = channel.id, name = channel.name, importance = channel.importance, soundFilename = channel.soundFilename)
-        }
-
-        // Add a default notification channel if none is provided
-        if (config.notificationChannels.none { it.id == DEFAULT_NOTIFICATION_CHANNEL_ID }) {
-            notificationChannelRegister.register(
-                id = DEFAULT_NOTIFICATION_CHANNEL_ID,
-                name = "Default Notification Channel",
-                importance = NotificationManager.IMPORTANCE_HIGH,
-                soundFilename = null,
-            )
         }
     }
 }
+
+/** The default channel, then the app's other channels, each ID once: the default channel wins over a listed channel with its ID. */
+private fun AlarmeeAndroidPlatformConfiguration.channelsToCreate(): List<AlarmeeNotificationChannel> =
+    (listOf(defaultNotificationChannel) + notificationChannels).distinctBy { it.id }
+
+/** The sound of the channel [channelId], if Alarmee created it with one. */
+private fun AlarmeeAndroidPlatformConfiguration.soundFilenameOf(channelId: String?): String? =
+    channelsToCreate().firstOrNull { it.id == channelId }?.soundFilename
+
+/** The alarmee's own icon, or the configured one when it has none. */
+private fun AlarmeeAndroidPlatformConfiguration.iconResIdFor(alarmee: Alarmee): Int =
+    alarmee.androidNotificationConfiguration.iconResId ?: notificationIconResId
+
+/** The alarmee's own icon color, or the configured one when it has none. */
+private fun AlarmeeAndroidPlatformConfiguration.iconColorFor(alarmee: Alarmee): Color =
+    alarmee.androidNotificationConfiguration.iconColor ?: notificationIconColor
 
 /**
  * Makes sure the notification channel ID exists (only for devices running on Android 0 and above).
@@ -221,8 +228,15 @@ private fun validateNotificationChannelId(alarmee: Alarmee) {
 
         // Make sure channel exists
         applicationContext.getNotificationManager()?.let { notificationManager ->
-            val channelExists = notificationManager.notificationChannels.any { it.id == alarmee.androidNotificationConfiguration.channelId }
-            require(channelExists) { "The Alarmee is set with a notification channel (ID: ${alarmee.androidNotificationConfiguration.channelId}) that doest not exist." }
+            val channelId = alarmee.androidNotificationConfiguration.channelId
+            val channelExists = notificationManager.notificationChannels.any { it.id == channelId }
+            require(channelExists) {
+                if (channelId == DEFAULT_NOTIFICATION_CHANNEL_ID) {
+                    "The Alarmee is set with Alarmee's built-in notification channel (ID: $channelId), which does not exist. Since Alarmee 2.8.0, it is only created when AlarmeeAndroidPlatformConfiguration.defaultNotificationChannel is AlarmeeNotificationChannel.Default: set it, or use one of your own channels' IDs."
+                } else {
+                    "The Alarmee is set with a notification channel (ID: $channelId) that does not exist."
+                }
+            }
         }
     }
 }
@@ -231,11 +245,6 @@ private fun getPendingIntent(alarmee: Alarmee, config: AlarmeePlatformConfigurat
     requirePlatformConfiguration(providedPlatformConfiguration = config, targetPlatformConfiguration = AlarmeeAndroidPlatformConfiguration::class)
 
     val priority = mapPriority(priority = alarmee.androidNotificationConfiguration.priority)
-    val soundFilename = config.notificationChannels.firstOrNull { it.id == alarmee.androidNotificationConfiguration.channelId }?.soundFilename
-
-    // If the alarmee doesn't have a specific icon or color, use the default configuration
-    val notificationResId = alarmee.androidNotificationConfiguration.iconResId ?: config.notificationIconResId
-    val notificationIconColor = alarmee.androidNotificationConfiguration.iconColor ?: config.notificationIconColor
 
     // Create the receiver intent with the alarm parameters
     val receiverIntent = Intent(applicationContext, NotificationBroadcastReceiver::class.java).apply {
@@ -245,9 +254,9 @@ private fun getPendingIntent(alarmee: Alarmee, config: AlarmeePlatformConfigurat
         putExtra(NotificationBroadcastReceiver.KEY_BODY, alarmee.notificationBody)
         putExtra(NotificationBroadcastReceiver.KEY_PRIORITY, priority)
         putExtra(NotificationBroadcastReceiver.KEY_CHANNEL_ID, alarmee.androidNotificationConfiguration.channelId)
-        putExtra(NotificationBroadcastReceiver.KEY_ICON_RES_ID, notificationResId)
-        putExtra(NotificationBroadcastReceiver.KEY_ICON_COLOR, notificationIconColor.toArgb())
-        putExtra(NotificationBroadcastReceiver.KEY_SOUND_FILENAME, soundFilename)
+        putExtra(NotificationBroadcastReceiver.KEY_ICON_RES_ID, config.iconResIdFor(alarmee))
+        putExtra(NotificationBroadcastReceiver.KEY_ICON_COLOR, config.iconColorFor(alarmee).toArgb())
+        putExtra(NotificationBroadcastReceiver.KEY_SOUND_FILENAME, config.soundFilenameOf(alarmee.androidNotificationConfiguration.channelId))
         putExtra(NotificationBroadcastReceiver.KEY_DEEP_LINK_URI, alarmee.deepLinkUri)
         putExtra(NotificationBroadcastReceiver.KEY_IMAGE_URL, alarmee.imageUrl)
         putExtra(NotificationBroadcastReceiver.KEY_GROUP_KEY, alarmee.groupKey)
