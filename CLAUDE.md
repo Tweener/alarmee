@@ -74,9 +74,9 @@ open sample/iosApp/iosApp.xcodeproj
 
 ## Project Configuration
 
-- **Kotlin**: 2.2.0
-- **Compose Multiplatform**: 1.8.2
-- **Android SDK**: Min 24, Compile 35
+- **Kotlin**: 2.4.21
+- **Compose Multiplatform**: 1.12.2
+- **Android SDK**: Min 24, Compile 37
 - **iOS Deployment Target**: 15.0 (`alarmee-push`)
 - **Java Compatibility**: VERSION_21
 
