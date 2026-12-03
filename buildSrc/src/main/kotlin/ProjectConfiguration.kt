@@ -19,7 +19,7 @@ object ProjectConfiguration {
             const val description = "A Kotlin/Compose Multiplatform library to schedule alarms, display local notifications, and handle push notifications on Android and iOS."
             const val group = "io.github.tweener"
             const val packageUrl = "https://github.com/Tweener/alarmee"
-            const val gitUrl = "github.com:Tweener/alarmee.git"
+            const val gitUrl = "github.com/Tweener/alarmee.git"
 
             object Developer {
                 const val id = "Tweener"
