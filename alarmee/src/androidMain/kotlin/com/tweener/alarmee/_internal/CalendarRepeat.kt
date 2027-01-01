@@ -76,6 +76,9 @@ internal data class CalendarRepeat(
         return next
     }
 
+    /** Returns this occurrence if it is still to come at [nowMillis], or the first one that is. */
+    fun firstAfter(nowMillis: Long): CalendarRepeat = if (triggerAtMillis > nowMillis) this else next(nowMillis)
+
     fun putInto(intent: Intent) {
         intent.putExtra(KEY_FIRST_DATE_TIME, firstDateTime.toString())
         intent.putExtra(KEY_TIME_ZONE, timeZone.id)

@@ -65,7 +65,7 @@ actual fun scheduleAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration,
     configureNotification(uuid = alarmee.uuid, alarmee = alarmee, notificationTrigger = trigger, onScheduleSuccess = onSuccess)
 }
 
-actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit) {
+actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, firstDateTime: LocalDateTime?, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit) {
     val trigger = if (repeatInterval is RepeatInterval.Custom) {
         UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(timeInterval = repeatInterval.duration.inWholeMilliseconds / 1000.0, repeats = true)
     } else {

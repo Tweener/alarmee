@@ -3,6 +3,7 @@ package com.tweener.alarmee
 import com.tweener.alarmee.configuration.AlarmeePlatformConfiguration
 import com.tweener.alarmee.model.Alarmee
 import com.tweener.alarmee.model.RepeatInterval
+import kotlinx.datetime.LocalDateTime
 
 /**
  * @author Vivien Mahe
@@ -13,7 +14,7 @@ actual fun scheduleAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration,
     TODO("Not yet implemented")
 }
 
-actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit) {
+actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, firstDateTime: LocalDateTime?, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit) {
     TODO("Not yet implemented")
 }
 

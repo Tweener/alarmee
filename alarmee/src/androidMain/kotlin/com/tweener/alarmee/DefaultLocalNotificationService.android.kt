@@ -74,7 +74,7 @@ actual fun scheduleAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration,
     }
 }
 
-actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit) {
+actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, firstDateTime: LocalDateTime?, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit) {
     requirePlatformConfiguration(providedPlatformConfiguration = config, targetPlatformConfiguration = AlarmeeAndroidPlatformConfiguration::class)
     validateNotificationChannelId(alarmee = alarmee)
 
@@ -86,19 +86,20 @@ actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterv
     }
 
     applicationContext.getAlarmManager()?.let { alarmManager ->
-        val firstDateTime = alarmee.scheduledDateTime ?: LocalDateTime.now(timeZone = alarmee.timeZone)
-        val triggerAtMillis = firstDateTime.toEpochMilliseconds(timeZone = alarmee.timeZone)
+        val startDateTime = alarmee.scheduledDateTime ?: LocalDateTime.now(timeZone = alarmee.timeZone)
+        val triggerAtMillis = startDateTime.toEpochMilliseconds(timeZone = alarmee.timeZone)
         val isExact = config.useExactScheduling && canScheduleExactAlarms(alarmManager)
 
         if (intervalMillis == null) {
             // AlarmManager can only repeat after a fixed duration, so the receiver will schedule the next occurrence from the calendar.
-            val calendarRepeat = CalendarRepeat(repeatInterval = repeatInterval, firstDateTime = firstDateTime, timeZone = alarmee.timeZone, isExact = isExact)
+            val calendarRepeat = CalendarRepeat(repeatInterval = repeatInterval, firstDateTime = firstDateTime ?: startDateTime, timeZone = alarmee.timeZone, isExact = isExact)
+                .firstAfter(nowMillis = System.currentTimeMillis())
             val pendingIntent = getPendingIntent(alarmee = alarmee, config = config, calendarRepeat = calendarRepeat)
 
             if (isExact) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendarRepeat.triggerAtMillis, pendingIntent)
             } else {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendarRepeat.triggerAtMillis, pendingIntent)
             }
         } else if (isExact) {
             // Use exact one-shot alarm with chaining for precise timing.

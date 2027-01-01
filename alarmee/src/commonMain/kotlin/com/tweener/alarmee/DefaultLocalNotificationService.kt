@@ -8,6 +8,7 @@ import com.tweener.kmpkit.kotlinextensions.now
 import com.tweener.kmpkit.kotlinextensions.plus
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.minutes
 
 /**
@@ -26,7 +27,7 @@ internal class DefaultLocalNotificationService(
 
         updatedAlarmee.repeatInterval
             ?.let { repeatInterval ->
-                scheduleRepeatingAlarm(alarmee = updatedAlarmee, repeatInterval = repeatInterval, config = config) {
+                scheduleRepeatingAlarm(alarmee = updatedAlarmee, repeatInterval = repeatInterval, firstDateTime = alarmee.scheduledDateTime, config = config) {
                     val message = when (repeatInterval) {
                         is RepeatInterval.Hourly -> "every hour at minute: ${scheduledDateTime!!.minute}"
                         is RepeatInterval.Daily -> "every day at ${scheduledDateTime!!.time}"
@@ -92,24 +93,12 @@ internal class DefaultLocalNotificationService(
         }
 
         val now = LocalDateTime.now(timeZone = alarmee.timeZone).ignoreNanoSeconds()
-        var adjustedDateTime = alarmee.scheduledDateTime.ignoreNanoSeconds()
-
-        while (adjustedDateTime <= now) {
-            adjustedDateTime = if (alarmee.repeatInterval == null) {
-                // One-off alarm: adjust to tomorrow
-                adjustedDateTime.plus(1, DateTimeUnit.DAY, timeZone = alarmee.timeZone)
-            } else {
-                // Repeating alarm: adjust to the next valid occurrence
-                when (alarmee.repeatInterval) {
-                    is RepeatInterval.Hourly -> adjustedDateTime.plus(value = 1, unit = DateTimeUnit.HOUR, timeZone = alarmee.timeZone)
-                    is RepeatInterval.Daily -> adjustedDateTime.plus(value = 1, unit = DateTimeUnit.DAY, timeZone = alarmee.timeZone)
-                    is RepeatInterval.Weekly -> adjustedDateTime.plus(value = 1, unit = DateTimeUnit.WEEK, timeZone = alarmee.timeZone)
-                    is RepeatInterval.Monthly -> adjustedDateTime.plus(value = 1, unit = DateTimeUnit.MONTH, timeZone = alarmee.timeZone)
-                    is RepeatInterval.Yearly -> adjustedDateTime.plus(value = 1, unit = DateTimeUnit.YEAR, timeZone = alarmee.timeZone)
-                    is RepeatInterval.Custom -> adjustedDateTime.plus(duration = alarmee.repeatInterval.duration, timeZone = alarmee.timeZone)
-                }
-            }
-        }
+        val adjustedDateTime = nextDateTimeAfter(
+            now = now,
+            firstDateTime = alarmee.scheduledDateTime.ignoreNanoSeconds(),
+            repeatInterval = alarmee.repeatInterval,
+            timeZone = alarmee.timeZone,
+        )
 
         if (adjustedDateTime != alarmee.scheduledDateTime.ignoreNanoSeconds()) {
             println("The scheduled date and time (${alarmee.scheduledDateTime.ignoreNanoSeconds()}) was in the past. It has been adjusted to the future: $adjustedDateTime")
@@ -119,9 +108,33 @@ internal class DefaultLocalNotificationService(
     }
 }
 
+/**
+ * Returns [firstDateTime] if it is after [now], or its first occurrence that is. A null [repeatInterval] (one-off alarm) moves day by day.
+ *
+ * Occurrences are counted from [firstDateTime], not from one another: going from August 31 to September 30 to October 30 would lose the 31st.
+ */
+internal fun nextDateTimeAfter(now: LocalDateTime, firstDateTime: LocalDateTime, repeatInterval: RepeatInterval?, timeZone: TimeZone): LocalDateTime {
+    var dateTime = firstDateTime
+    var occurrence = 0
+
+    while (dateTime <= now) {
+        occurrence++
+        dateTime = when (repeatInterval) {
+            null, is RepeatInterval.Daily -> firstDateTime.plus(value = occurrence, unit = DateTimeUnit.DAY, timeZone = timeZone)
+            is RepeatInterval.Hourly -> firstDateTime.plus(value = occurrence, unit = DateTimeUnit.HOUR, timeZone = timeZone)
+            is RepeatInterval.Weekly -> firstDateTime.plus(value = occurrence, unit = DateTimeUnit.WEEK, timeZone = timeZone)
+            is RepeatInterval.Monthly -> firstDateTime.plus(value = occurrence, unit = DateTimeUnit.MONTH, timeZone = timeZone)
+            is RepeatInterval.Yearly -> firstDateTime.plus(value = occurrence, unit = DateTimeUnit.YEAR, timeZone = timeZone)
+            is RepeatInterval.Custom -> firstDateTime.plus(duration = repeatInterval.duration * occurrence, timeZone = timeZone)
+        }
+    }
+
+    return dateTime
+}
+
 internal expect fun scheduleAlarm(alarmee: Alarmee, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit)
 
-internal expect fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit)
+internal expect fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterval, firstDateTime: LocalDateTime?, config: AlarmeePlatformConfiguration, onSuccess: () -> Unit)
 
 internal expect fun cancelAlarm(uuid: String, config: AlarmeePlatformConfiguration)
 

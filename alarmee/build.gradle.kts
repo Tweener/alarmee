@@ -34,6 +34,8 @@ kotlin {
         // The library ships drawables (ic_notification), which the KMP Android plugin doesn't package by default.
         androidResources.enable = true
 
+        withHostTest {}
+
         optimization {
             consumerKeepRules.file("consumer-rules.pro")
             consumerKeepRules.publish = true
@@ -76,6 +78,10 @@ kotlin {
             dependencies {
                 implementation(libs.android.startup)
             }
+        }
+
+        getByName("androidHostTest").dependencies {
+            implementation(kotlin("test-junit"))
         }
     }
 }
