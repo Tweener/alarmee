@@ -7,6 +7,7 @@ import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
+import com.tweener.alarmee._internal.CalendarRepeat
 import com.tweener.alarmee._internal.DefaultNotificationChannel
 import com.tweener.alarmee._internal.NotificationAppearance
 import com.tweener.alarmee._internal.applicationContext
@@ -80,17 +81,26 @@ actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterv
     // Schedule the alarm according to the repeat interval
     val intervalMillis = when (repeatInterval) {
         is RepeatInterval.Hourly -> AlarmManager.INTERVAL_HOUR
-        is RepeatInterval.Daily -> AlarmManager.INTERVAL_DAY
-        is RepeatInterval.Weekly -> AlarmManager.INTERVAL_DAY * 7
-        is RepeatInterval.Monthly -> AlarmManager.INTERVAL_DAY * 30
-        is RepeatInterval.Yearly -> AlarmManager.INTERVAL_DAY * 30 * 12
         is RepeatInterval.Custom -> repeatInterval.duration.inWholeMilliseconds
+        else -> null // Days, months and years don't always last the same time, they follow the calendar
     }
 
     applicationContext.getAlarmManager()?.let { alarmManager ->
-        val triggerAtMillis = (alarmee.scheduledDateTime ?: LocalDateTime.now(timeZone = alarmee.timeZone)).toEpochMilliseconds(timeZone = alarmee.timeZone)
+        val firstDateTime = alarmee.scheduledDateTime ?: LocalDateTime.now(timeZone = alarmee.timeZone)
+        val triggerAtMillis = firstDateTime.toEpochMilliseconds(timeZone = alarmee.timeZone)
+        val isExact = config.useExactScheduling && canScheduleExactAlarms(alarmManager)
 
-        if (config.useExactScheduling && canScheduleExactAlarms(alarmManager)) {
+        if (intervalMillis == null) {
+            // AlarmManager can only repeat after a fixed duration, so the receiver will schedule the next occurrence from the calendar.
+            val calendarRepeat = CalendarRepeat(repeatInterval = repeatInterval, firstDateTime = firstDateTime, timeZone = alarmee.timeZone, isExact = isExact)
+            val pendingIntent = getPendingIntent(alarmee = alarmee, config = config, calendarRepeat = calendarRepeat)
+
+            if (isExact) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMillis, pendingIntent)
+            }
+        } else if (isExact) {
             // Use exact one-shot alarm with chaining for precise timing.
             // The receiver will reschedule the next occurrence after showing the notification.
             // nextTriggerMillis anchors the chain to the original schedule grid to avoid drift.
@@ -241,7 +251,13 @@ private fun validateNotificationChannelId(alarmee: Alarmee) {
     }
 }
 
-private fun getPendingIntent(alarmee: Alarmee, config: AlarmeePlatformConfiguration, repeatIntervalMillis: Long? = null, nextTriggerMillis: Long? = null): PendingIntent {
+private fun getPendingIntent(
+    alarmee: Alarmee,
+    config: AlarmeePlatformConfiguration,
+    repeatIntervalMillis: Long? = null,
+    nextTriggerMillis: Long? = null,
+    calendarRepeat: CalendarRepeat? = null,
+): PendingIntent {
     requirePlatformConfiguration(providedPlatformConfiguration = config, targetPlatformConfiguration = AlarmeeAndroidPlatformConfiguration::class)
 
     val priority = mapPriority(priority = alarmee.androidNotificationConfiguration.priority)
@@ -277,6 +293,9 @@ private fun getPendingIntent(alarmee: Alarmee, config: AlarmeePlatformConfigurat
         if (nextTriggerMillis != null) {
             putExtra(NotificationBroadcastReceiver.KEY_NEXT_TRIGGER_MILLIS, nextTriggerMillis)
         }
+
+        // For calendar repeating: pass the current occurrence so receiver can chain the next alarm
+        calendarRepeat?.putInto(this)
     }
 
     // Create the broadcast pending intent
