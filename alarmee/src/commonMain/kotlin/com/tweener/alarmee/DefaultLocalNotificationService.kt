@@ -41,7 +41,7 @@ internal class DefaultLocalNotificationService(
                 }
             }
             ?: run {
-                scheduleAlarm(alarmee = alarmee, config = config) {
+                scheduleAlarm(alarmee = updatedAlarmee, config = config) {
                     println("Notification with title '${updatedAlarmee.notificationTitle}' scheduled at ${updatedAlarmee.scheduledDateTime}.")
                 }
             }

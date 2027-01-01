@@ -3,6 +3,7 @@
 ## [Unreleased]
 - 🐛 **`[FIX]`**: 🤖 On Android, daily, weekly, monthly and yearly alarms now follow the calendar instead of repeating after a fixed duration (30 days for a month, 360 for a year), so they keep their date, and their time when clocks change. Alarms that are already scheduled keep the old behavior until the app schedules them again. Thanks to [@Claniel](https://github.com/Claniel) ([#58](https://github.com/Tweener/alarmee/pull/58)).
 - 🐛 **`[FIX]`**: A monthly or yearly alarm whose `scheduledDateTime` is in the past no longer loses its day: one starting on August 31 was moved to the 30th for good.
+- 🐛 **`[FIX]`**: A one-off alarm whose `scheduledDateTime` is in the past is now scheduled at the same time on the next possible day, as the log said. It was still scheduled at its original date.
 
 ## [2.8.0] - December 2, 2026
 - 🚨 **`[BREAKING]`**: 🤖 On Android, `AlarmeeAndroidPlatformConfiguration` now requires `defaultNotificationChannel`, the channel pushes displayed by `alarmee-push` are posted on. Pass one of your own channels so that Alarmee no longer adds its "Default Notification Channel" to your app's notification settings, or `AlarmeeNotificationChannel.Default` to keep it exactly as before. Alarmee now creates only that channel and the ones of `notificationChannels`, which becomes optional. Devices that already have Alarmee's channel keep it. See [Migrating to 2.8.0](README.md#2-provide-the-actual-implementation-in-androidmain), with a prompt for your AI coding assistant.
