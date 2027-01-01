@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.NotificationCompat
+import com.tweener.alarmee._internal.CalendarRepeat
 import com.tweener.alarmee.android.R
 import com.tweener.alarmee.model.NotificationAction
 import com.tweener.alarmee.notification.NotificationFactory
@@ -65,6 +66,8 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
                 if (repeatIntervalMillis > 0) {
                     scheduleNextExactAlarm(context, intent, uuid, repeatIntervalMillis)
                 }
+
+                CalendarRepeat.fromIntent(intent)?.let { scheduleNextCalendarAlarm(context, intent, uuid, it) }
 
                 val priority = intent.getIntExtra(KEY_PRIORITY, DEFAULT_PRIORITY)
                 val iconResId = intent.getIntExtra(KEY_ICON_RES_ID, DEFAULT_ICON_RES_ID)
@@ -143,6 +146,24 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
             putExtra(KEY_NEXT_TRIGGER_MILLIS, nextTriggerMillis + intervalMillis)
         }
 
+        scheduleNextAlarm(context, nextIntent, uuid, nextTriggerMillis, isExact = true)
+    }
+
+    /**
+     * Schedules the next occurrence of an alarm repeating every day, week, month or year.
+     */
+    private fun scheduleNextCalendarAlarm(context: Context, originalIntent: Intent, uuid: String, calendarRepeat: CalendarRepeat) {
+        val next = calendarRepeat.next(nowMillis = System.currentTimeMillis())
+
+        val nextIntent = Intent(originalIntent).apply {
+            setClass(context, NotificationBroadcastReceiver::class.java)
+            next.putInto(this)
+        }
+
+        scheduleNextAlarm(context, nextIntent, uuid, next.triggerAtMillis, isExact = next.isExact)
+    }
+
+    private fun scheduleNextAlarm(context: Context, nextIntent: Intent, uuid: String, nextTriggerMillis: Long, isExact: Boolean) {
         val pendingIntent = PendingIntent.getBroadcast(
             context,
             uuid.hashCode(),
@@ -152,10 +173,10 @@ class NotificationBroadcastReceiver : BroadcastReceiver() {
 
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
 
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
+        if (isExact && (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms())) {
             alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTriggerMillis, pendingIntent)
         } else {
-            // Permission was revoked — fall back to inexact
+            // Inexact scheduling was asked for, or the exact alarm permission was revoked
             alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextTriggerMillis, pendingIntent)
         }
     }
