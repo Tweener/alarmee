@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.8.1] - January 2, 2027
 - 🐛 **`[FIX]`**: 🤖 On Android, daily, weekly, monthly and yearly alarms now follow the calendar instead of repeating after a fixed duration (30 days for a month, 360 for a year), so they keep their date, and their time when clocks change. Alarms that are already scheduled keep the old behavior until the app schedules them again. Thanks to [@Claniel](https://github.com/Claniel) ([#58](https://github.com/Tweener/alarmee/pull/58)).
 - 🐛 **`[FIX]`**: A monthly or yearly alarm whose `scheduledDateTime` is in the past no longer loses its day: one starting on August 31 was moved to the 30th for good. In a month without that day, it goes off on the month's last day on Android, and on the 1st of the next month on iOS, which is how iOS repeats calendar notifications.
 - 🐛 **`[FIX]`**: A one-off alarm whose `scheduledDateTime` is in the past is now scheduled at the same time on the next possible day, as the log said. It was still scheduled at its original date.
