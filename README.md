@@ -349,6 +349,9 @@ localService.schedule(
 )
 ```
 
+> [!NOTE]
+> When a month doesn't have the day of a monthly or yearly alarm (the 31st, or February 29), the alarm goes off on the last day of that month on Android, and on the 1st of the next month on iOS. It then comes back to its own day.
+
 ##### Custom repeat interval
 You can also set a custom repeat interval using `RepeatInterval.Custom(duration)` to schedule an Alarmee at a specified duration interval.
 For example, to schedule an alarm to repeat every 15 minutes, you can use `RepeatInterval.Custom(duration = 15.minutes)`:

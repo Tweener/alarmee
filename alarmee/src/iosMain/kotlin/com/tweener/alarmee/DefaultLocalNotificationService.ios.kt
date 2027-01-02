@@ -75,6 +75,9 @@ actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterv
         dateComponents.second = alarmee.scheduledDateTime!!.second.toLong()
         dateComponents.minute = alarmee.scheduledDateTime.minute.toLong()
 
+        // The next occurrence may be in a month too short for the alarm's day, so the day to repeat on comes from the first one.
+        val firstDate = (firstDateTime ?: alarmee.scheduledDateTime).date
+
         when (repeatInterval) {
             is RepeatInterval.Custom -> Unit // Nothing to do, already handled before
             is RepeatInterval.Hourly -> Unit // No need to set specific date or hour; repeats every hour
@@ -91,13 +94,13 @@ actual fun scheduleRepeatingAlarm(alarmee: Alarmee, repeatInterval: RepeatInterv
 
             is RepeatInterval.Monthly -> {
                 dateComponents.hour = alarmee.scheduledDateTime.hour.toLong()
-                dateComponents.day = alarmee.scheduledDateTime.day.toLong()
+                dateComponents.day = firstDate.day.toLong()
             }
 
             is RepeatInterval.Yearly -> {
                 dateComponents.hour = alarmee.scheduledDateTime.hour.toLong()
-                dateComponents.day = alarmee.scheduledDateTime.day.toLong()
-                dateComponents.month = alarmee.scheduledDateTime.month.number.toLong()
+                dateComponents.day = firstDate.day.toLong()
+                dateComponents.month = firstDate.month.number.toLong()
             }
         }
 
